@@ -1,10 +1,9 @@
 # Ethan Kilpatrick - EUID: emk0142
 # index.py
-# Custom in-memory index using an array and linear searching.
 
-from dataclasses import dataclass
-from copy import deepcopy
 import time
+from copy import deepcopy
+from dataclasses import dataclass
 
 
 @dataclass
@@ -81,10 +80,7 @@ class CustomIndex:
 
     def range_keys(self, start, end):
         """Return keys within an inclusive lexicographical range."""
-        return sorted(
-            key for key in self.keys()
-            if start <= key <= end
-        )
+        return sorted(key for key in self.keys() if start <= key <= end)
 
     def clone(self):
         """Create an independent copy for transactions."""

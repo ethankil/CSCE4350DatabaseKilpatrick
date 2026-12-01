@@ -1,6 +1,5 @@
 # Ethan Kilpatrick - EUID: emk0142
 # test_database.py
-# Automated internal tests for the key-value database.
 
 import subprocess
 import sys
@@ -13,7 +12,6 @@ from database import Database
 
 
 class TestDatabase(unittest.TestCase):
-
     def setUp(self):
         """Create a temporary database before each test."""
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -29,7 +27,7 @@ class TestDatabase(unittest.TestCase):
         self.assertEqual(self.db.get("name"), "Ethan")
 
     def test_missing_key(self):
-        self.assertEqual(self.db.get("missing"), "(nil)")
+        self.assertEqual(self.db.get("missing"), "")
 
     def test_last_write_wins(self):
         self.db.set("name", "John")
@@ -39,7 +37,7 @@ class TestDatabase(unittest.TestCase):
     def test_delete(self):
         self.db.set("name", "Ethan")
         self.assertEqual(self.db.delete("name"), 1)
-        self.assertEqual(self.db.get("name"), "(nil)")
+        self.assertEqual(self.db.get("name"), "")
         self.assertEqual(self.db.delete("name"), 0)
 
     def test_exists(self):
@@ -48,10 +46,7 @@ class TestDatabase(unittest.TestCase):
         self.assertEqual(self.db.exists("missing"), 0)
 
     def test_mset(self):
-        result = self.db.mset([
-            "name", "Ethan",
-            "age", "27"
-        ])
+        result = self.db.mset(["name", "Ethan", "age", "27"])
 
         self.assertEqual(result, "OK")
         self.assertEqual(self.db.get("name"), "Ethan")
@@ -61,29 +56,20 @@ class TestDatabase(unittest.TestCase):
         self.db.set("a", "one")
         self.db.set("b", "two")
 
-        self.assertEqual(
-            self.db.mget(["a", "b", "c"]),
-            ["one", "two", "(nil)"]
-        )
+        self.assertEqual(self.db.mget(["a", "b", "c"]), ["one", "two", ""])
 
     def test_invalid_mset(self):
         result = self.db.mset(["a", "one", "b"])
-        self.assertEqual(
-            result, "ERROR: Invalid key-value pairs"
-        )
+        self.assertEqual(result, "ERROR: Invalid key-value pairs")
         self.assertEqual(self.db.exists("a"), 0)
 
     def test_expiration(self):
         with patch("time.time", return_value=1000):
             self.db.set("temporary", "value")
-            self.assertEqual(
-                self.db.expire("temporary", 5), 1
-            )
+            self.assertEqual(self.db.expire("temporary", 5), 1)
 
         with patch("time.time", return_value=1006):
-            self.assertEqual(
-                self.db.get("temporary"), "(nil)"
-            )
+            self.assertEqual(self.db.get("temporary"), "")
 
     def test_ttl(self):
         with patch("time.time", return_value=1000):
@@ -102,8 +88,7 @@ class TestDatabase(unittest.TestCase):
         self.db.set("orange", "4")
 
         self.assertEqual(
-            self.db.range_query("apple", "cherry"),
-            ["apple", "banana", "cherry"]
+            self.db.range_query("apple", "cherry"), ["apple", "banana", "cherry"]
         )
 
     def test_transaction_commit(self):
@@ -123,7 +108,7 @@ class TestDatabase(unittest.TestCase):
         self.assertEqual(self.db.abort(), "OK")
 
         self.assertEqual(self.db.get("name"), "Original")
-        self.assertEqual(self.db.get("temporary"), "(nil)")
+        self.assertEqual(self.db.get("temporary"), "")
 
     def test_uncommitted_transaction(self):
         self.db.begin()
@@ -131,68 +116,43 @@ class TestDatabase(unittest.TestCase):
 
         restarted = Database(self.filename)
 
-        self.assertEqual(
-            restarted.get("uncommitted"), "(nil)"
-        )
+        self.assertEqual(restarted.get("uncommitted"), "")
 
     def test_hset_and_hget(self):
-        self.assertEqual(
-            self.db.hset("user", "name", "Ethan"), 1
-        )
+        self.assertEqual(self.db.hset("user", "name", "Ethan"), 1)
 
-        self.assertEqual(
-            self.db.hget("user", "name"), "Ethan"
-        )
+        self.assertEqual(self.db.hget("user", "name"), "Ethan")
 
-        self.assertEqual(
-            self.db.hset("user", "name", "John"), 0
-        )
+        self.assertEqual(self.db.hset("user", "name", "John"), 0)
 
-        self.assertEqual(
-            self.db.hget("user", "name"), "John"
-        )
+        self.assertEqual(self.db.hget("user", "name"), "John")
 
     def test_hgetall(self):
         self.db.hset("user", "name", "Ethan")
         self.db.hset("user", "age", "27")
 
-        self.assertEqual(
-            self.db.hgetall("user"),
-            ["name", "Ethan", "age", "27"]
-        )
+        self.assertEqual(self.db.hgetall("user"), ["name", "Ethan", "age", "27"])
 
     def test_lpush(self):
         self.assertEqual(self.db.lpush("items", "one"), 1)
         self.assertEqual(self.db.lpush("items", "two"), 2)
 
-        self.assertEqual(
-            self.db.lrange("items", 0, -1),
-            ["two", "one"]
-        )
+        self.assertEqual(self.db.lrange("items", 0, -1), ["two", "one"])
 
     def test_rpush(self):
         self.db.rpush("items", "one")
         self.db.rpush("items", "two")
 
-        self.assertEqual(
-            self.db.lrange("items", 0, -1),
-            ["one", "two"]
-        )
+        self.assertEqual(self.db.lrange("items", 0, -1), ["one", "two"])
 
     def test_lrange(self):
         self.db.rpush("items", "one")
         self.db.rpush("items", "two")
         self.db.rpush("items", "three")
 
-        self.assertEqual(
-            self.db.lrange("items", 0, 1),
-            ["one", "two"]
-        )
+        self.assertEqual(self.db.lrange("items", 0, 1), ["one", "two"])
 
-        self.assertEqual(
-            self.db.lrange("items", -2, -1),
-            ["two", "three"]
-        )
+        self.assertEqual(self.db.lrange("items", -2, -1), ["two", "three"])
 
     def test_incr(self):
         self.assertEqual(self.db.incr("counter"), 1)
@@ -226,7 +186,7 @@ class TestDatabase(unittest.TestCase):
         restarted = Database(self.filename)
 
         self.assertEqual(restarted.get("name"), "Ethan")
-        self.assertEqual(restarted.get("deleted"), "(nil)")
+        self.assertEqual(restarted.get("deleted"), "")
         self.assertEqual(restarted.hget("user", "age"), "27")
         self.assertEqual(restarted.lrange("items", 0, -1), ["one"])
         self.assertEqual(restarted.get("counter"), "1")
@@ -238,9 +198,7 @@ class TestDatabase(unittest.TestCase):
 
         with patch("time.time", return_value=1006):
             restarted = Database(self.filename)
-            self.assertEqual(
-                restarted.get("temporary"), "(nil)"
-            )
+            self.assertEqual(restarted.get("temporary"), "")
 
     def test_command_line_interface(self):
         script = Path(__file__).resolve().parent / "main.py"
@@ -251,13 +209,10 @@ class TestDatabase(unittest.TestCase):
             capture_output=True,
             text=True,
             cwd=self.temp_dir.name,
-            check=True
+            check=True,
         )
 
-        self.assertEqual(
-            result.stdout.splitlines(),
-            ["OK", "Ethan", "1"]
-        )
+        self.assertEqual(result.stdout.splitlines(), ["OK", "Ethan", "1"])
 
 
 if __name__ == "__main__":

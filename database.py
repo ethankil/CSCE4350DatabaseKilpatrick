@@ -1,13 +1,12 @@
 # Ethan Kilpatrick - EUID: emk0142
 # database.py
-# Database operations and append-only persistent storage.
 
 import json
 import math
 import os
 import time
-from pathlib import Path
 from copy import deepcopy
+from pathlib import Path
 
 from index import CustomIndex
 
@@ -87,9 +86,7 @@ class Database:
             self.pending_operations.extend(operations)
 
             for operation in operations:
-                self.apply_operation(
-                    self.transaction_index, operation
-                )
+                self.apply_operation(self.transaction_index, operation)
         else:
             self.append_log(operations)
 
@@ -98,9 +95,7 @@ class Database:
 
     def store(self, key, value, kind="string", expires_at=None):
         """Store a value using the append-only log."""
-        self.write_operations([
-            ["SET", key, value, kind, expires_at]
-        ])
+        self.write_operations([["SET", key, value, kind, expires_at]])
 
     # --------------------------------------------------
     # Basic operations
@@ -110,11 +105,12 @@ class Database:
         self.store(key, value)
         return "OK"
 
-    def get(self, key):
+    def get(self, key: str) -> str:
+        """Retrieve a string value from the database."""
         entry = self.active_index.get(key)
 
         if entry is None:
-            return "(nil)"
+            return ""
 
         if entry.kind != "string":
             return "ERROR: Wrong value type"
@@ -149,9 +145,7 @@ class Database:
             key = arguments[i]
             value = arguments[i + 1]
 
-            operations.append([
-                "SET", key, value, "string", None
-            ])
+            operations.append(["SET", key, value, "string", None])
 
         self.write_operations(operations)
         return "OK"
@@ -174,12 +168,7 @@ class Database:
 
         expires_at = time.time() + seconds
 
-        self.store(
-            key,
-            entry.value,
-            entry.kind,
-            expires_at
-        )
+        self.store(key, entry.value, entry.kind, expires_at)
 
         return 1
 
@@ -263,16 +252,12 @@ class Database:
             if field[0] == key:
                 field[1] = value
 
-                self.store(
-                    hash_name, fields, "hash", expires_at
-                )
+                self.store(hash_name, fields, "hash", expires_at)
                 return 0
 
         fields.append([key, value])
 
-        self.store(
-            hash_name, fields, "hash", expires_at
-        )
+        self.store(hash_name, fields, "hash", expires_at)
 
         return 1
 
@@ -365,7 +350,7 @@ class Database:
             return []
 
         # The stop position is inclusive.
-        return values[start:stop + 1]
+        return values[start : stop + 1]
 
     # --------------------------------------------------
     # Counter operations
@@ -390,9 +375,7 @@ class Database:
 
         number += amount
 
-        self.store(
-            key, str(number), "string", expires_at
-        )
+        self.store(key, str(number), "string", expires_at)
 
         return number
 

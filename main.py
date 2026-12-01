@@ -1,9 +1,8 @@
 # Ethan Kilpatrick - EUID: emk0142
 # main.py
-# Command-line interface for the key-value database.
 
-import sys
 import shlex
+import sys
 
 from database import Database
 
@@ -55,9 +54,7 @@ def execute_command(db, command, args):
 
     # Hash operations
     elif command == "HSET" and len(args) >= 3:
-        return db.hset(
-            args[0], args[1], " ".join(args[2:])
-        )
+        return db.hset(args[0], args[1], " ".join(args[2:]))
 
     elif command == "HGET" and len(args) == 2:
         return db.hget(args[0], args[1])
@@ -73,9 +70,7 @@ def execute_command(db, command, args):
         return db.rpush(args[0], " ".join(args[1:]))
 
     elif command == "LRANGE" and len(args) == 3:
-        return db.lrange(
-            args[0], int(args[1]), int(args[2])
-        )
+        return db.lrange(args[0], int(args[1]), int(args[2]))
 
     # Counter operations
     elif command == "INCR" and len(args) == 1:
@@ -91,13 +86,21 @@ def execute_command(db, command, args):
     return "ERROR: Invalid command or arguments"
 
 
-def format_output(result):
-    """Convert database results into CLI output."""
+def format_output(result, command: str = "") -> str:
+    """Format database responses for black-box testing."""
     if isinstance(result, list):
-        if not result:
+        values = [str(value) for value in result]
+
+        if command == "MGET":
+            return "\n".join(values)
+
+        if command in ("RANGE", "LRANGE"):
+            return "\n".join(values + ["END"])
+
+        if not values:
             return "(empty)"
 
-        return " ".join(str(value) for value in result)
+        return " ".join(values)
 
     return str(result)
 
@@ -128,7 +131,7 @@ def main():
             result = execute_command(db, command, args)
 
             if result is not None:
-                print(format_output(result), flush=True)
+                print(format_output(result, command), flush=True)
 
         except ValueError:
             print("ERROR: Invalid argument", flush=True)
