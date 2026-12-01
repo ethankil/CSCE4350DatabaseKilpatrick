@@ -77,9 +77,7 @@ def execute_command(
     # --------------------------------------------------
 
     elif command == "HSET" and len(args) >= 3:
-        return db.hset(
-            args[0], args[1], " ".join(args[2:])
-        )
+        return db.hset(args[0], args[1], " ".join(args[2:]))
 
     elif command == "HGET" and len(args) == 2:
         return db.hget(args[0], args[1])
@@ -104,9 +102,7 @@ def execute_command(
         return db.rpop(args[0])
 
     elif command == "LRANGE" and len(args) == 3:
-        return db.lrange(
-            args[0], int(args[1]), int(args[2])
-        )
+        return db.lrange(args[0], int(args[1]), int(args[2]))
 
     # --------------------------------------------------
     # Counter operations
@@ -128,10 +124,7 @@ def execute_command(
     return "ERROR: Invalid command or arguments"
 
 
-def format_output(
-    result: str | int | list[str],
-    command: str = ""
-) -> str:
+def format_output(result: str | int | list[str], command: str = "") -> str:
     """Format database responses for command-line testing.
 
     MGET returns each value on a separate line.
@@ -191,22 +184,13 @@ def main() -> None:
             result = execute_command(db, command, args)
 
             if result is not None:
-                print(
-                    format_output(result, command),
-                    flush=True
-                )
+                print(format_output(result, command), flush=True)
 
         except ValueError:
-            print(
-                "ERROR: Invalid argument",
-                flush=True
-            )
+            print("ERROR: Invalid argument", flush=True)
 
         except OSError:
-            print(
-                "ERROR: Storage operation failed",
-                flush=True
-            )
+            print("ERROR: Storage operation failed", flush=True)
 
     # Uncommitted changes must not survive program exit.
     if db.transaction_index is not None:

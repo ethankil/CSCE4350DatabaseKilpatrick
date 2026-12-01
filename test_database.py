@@ -35,7 +35,7 @@ class TestDatabase(unittest.TestCase):
             text=True,
             cwd=self.temp_dir.name,
             check=True,
-            timeout=10
+            timeout=10,
         )
 
         return result.stdout.splitlines()
@@ -46,12 +46,8 @@ class TestDatabase(unittest.TestCase):
 
     def test_set_and_get(self) -> None:
         """Verify that a stored value can be retrieved."""
-        self.assertEqual(
-            self.db.set("name", "Ethan"), "OK"
-        )
-        self.assertEqual(
-            self.db.get("name"), "Ethan"
-        )
+        self.assertEqual(self.db.set("name", "Ethan"), "OK")
+        self.assertEqual(self.db.get("name"), "Ethan")
 
     def test_missing_key(self) -> None:
         """Verify that a nonexistent key returns an empty value."""
@@ -62,9 +58,7 @@ class TestDatabase(unittest.TestCase):
         self.db.set("name", "John")
         self.db.set("name", "David")
 
-        self.assertEqual(
-            self.db.get("name"), "David"
-        )
+        self.assertEqual(self.db.get("name"), "David")
 
     # --------------------------------------------------
     # Deletion and existence
@@ -91,10 +85,7 @@ class TestDatabase(unittest.TestCase):
 
     def test_mset(self) -> None:
         """Verify that multiple key-value pairs can be stored."""
-        result = self.db.mset([
-            "name", "Ethan",
-            "age", "27"
-        ])
+        result = self.db.mset(["name", "Ethan", "age", "27"])
 
         self.assertEqual(result, "OK")
         self.assertEqual(self.db.get("name"), "Ethan")
@@ -105,19 +96,13 @@ class TestDatabase(unittest.TestCase):
         self.db.set("a", "one")
         self.db.set("b", "two")
 
-        self.assertEqual(
-            self.db.mget(["a", "b", "c"]),
-            ["one", "two", ""]
-        )
+        self.assertEqual(self.db.mget(["a", "b", "c"]), ["one", "two", ""])
 
     def test_invalid_mset(self) -> None:
         """Verify rejection of incomplete key-value pairs."""
         result = self.db.mset(["a", "one", "b"])
 
-        self.assertEqual(
-            result,
-            "ERROR: Invalid key-value pairs"
-        )
+        self.assertEqual(result, "ERROR: Invalid key-value pairs")
 
         self.assertEqual(self.db.exists("a"), 0)
 
@@ -130,14 +115,10 @@ class TestDatabase(unittest.TestCase):
         with patch("time.time", return_value=1000):
             self.db.set("temporary", "value")
 
-            self.assertEqual(
-                self.db.expire("temporary", 5), 1
-            )
+            self.assertEqual(self.db.expire("temporary", 5), 1)
 
         with patch("time.time", return_value=1006):
-            self.assertEqual(
-                self.db.get("temporary"), ""
-            )
+            self.assertEqual(self.db.get("temporary"), "")
 
     def test_ttl(self) -> None:
         """Verify remaining time-to-live values."""
@@ -146,17 +127,11 @@ class TestDatabase(unittest.TestCase):
             self.db.set("temporary", "value")
             self.db.expire("temporary", 10)
 
-            self.assertEqual(
-                self.db.ttl("permanent"), -1
-            )
+            self.assertEqual(self.db.ttl("permanent"), -1)
 
-            self.assertEqual(
-                self.db.ttl("temporary"), 10
-            )
+            self.assertEqual(self.db.ttl("temporary"), 10)
 
-            self.assertEqual(
-                self.db.ttl("missing"), -2
-            )
+            self.assertEqual(self.db.ttl("missing"), -2)
 
     def test_expiration_persistence(self) -> None:
         """Verify expiration remains effective after restarting."""
@@ -167,9 +142,7 @@ class TestDatabase(unittest.TestCase):
         with patch("time.time", return_value=1006):
             restarted = Database(self.filename)
 
-            self.assertEqual(
-                restarted.get("temporary"), ""
-            )
+            self.assertEqual(restarted.get("temporary"), "")
 
     # --------------------------------------------------
     # Range queries
@@ -183,8 +156,7 @@ class TestDatabase(unittest.TestCase):
         self.db.set("orange", "4")
 
         self.assertEqual(
-            self.db.range_query("apple", "cherry"),
-            ["apple", "banana", "cherry"]
+            self.db.range_query("apple", "cherry"), ["apple", "banana", "cherry"]
         )
 
     def test_range_open_end(self) -> None:
@@ -193,10 +165,7 @@ class TestDatabase(unittest.TestCase):
         self.db.set("b", "2")
         self.db.set("c", "3")
 
-        self.assertEqual(
-            self.db.range_query("b", ""),
-            ["b", "c"]
-        )
+        self.assertEqual(self.db.range_query("b", ""), ["b", "c"])
 
     def test_range_open_start(self) -> None:
         """Verify range queries without a lower boundary."""
@@ -204,10 +173,7 @@ class TestDatabase(unittest.TestCase):
         self.db.set("b", "2")
         self.db.set("c", "3")
 
-        self.assertEqual(
-            self.db.range_query("", "b"),
-            ["a", "b"]
-        )
+        self.assertEqual(self.db.range_query("", "b"), ["a", "b"])
 
     def test_range_unrestricted(self) -> None:
         """Verify range queries without either boundary."""
@@ -215,10 +181,7 @@ class TestDatabase(unittest.TestCase):
         self.db.set("b", "2")
         self.db.set("c", "3")
 
-        self.assertEqual(
-            self.db.range_query("", ""),
-            ["a", "b", "c"]
-        )
+        self.assertEqual(self.db.range_query("", ""), ["a", "b", "c"])
 
     # --------------------------------------------------
     # Transactions
@@ -230,17 +193,13 @@ class TestDatabase(unittest.TestCase):
 
         self.db.set("name", "Ethan")
 
-        self.assertEqual(
-            self.db.get("name"), "Ethan"
-        )
+        self.assertEqual(self.db.get("name"), "Ethan")
 
         self.assertEqual(self.db.commit(), "OK")
 
         restarted = Database(self.filename)
 
-        self.assertEqual(
-            restarted.get("name"), "Ethan"
-        )
+        self.assertEqual(restarted.get("name"), "Ethan")
 
     def test_transaction_abort(self) -> None:
         """Verify that aborted changes are discarded."""
@@ -252,13 +211,9 @@ class TestDatabase(unittest.TestCase):
 
         self.assertEqual(self.db.abort(), "OK")
 
-        self.assertEqual(
-            self.db.get("name"), "Original"
-        )
+        self.assertEqual(self.db.get("name"), "Original")
 
-        self.assertEqual(
-            self.db.get("temporary"), ""
-        )
+        self.assertEqual(self.db.get("temporary"), "")
 
     def test_uncommitted_transaction(self) -> None:
         """Verify uncommitted changes are not written to disk."""
@@ -267,9 +222,7 @@ class TestDatabase(unittest.TestCase):
 
         restarted = Database(self.filename)
 
-        self.assertEqual(
-            restarted.get("uncommitted"), ""
-        )
+        self.assertEqual(restarted.get("uncommitted"), "")
 
     # --------------------------------------------------
     # Hash operations
@@ -277,31 +230,20 @@ class TestDatabase(unittest.TestCase):
 
     def test_hset_and_hget(self) -> None:
         """Verify insertion, retrieval, and updating of hash fields."""
-        self.assertEqual(
-            self.db.hset("user", "name", "Ethan"), 1
-        )
+        self.assertEqual(self.db.hset("user", "name", "Ethan"), 1)
 
-        self.assertEqual(
-            self.db.hget("user", "name"), "Ethan"
-        )
+        self.assertEqual(self.db.hget("user", "name"), "Ethan")
 
-        self.assertEqual(
-            self.db.hset("user", "name", "John"), 0
-        )
+        self.assertEqual(self.db.hset("user", "name", "John"), 0)
 
-        self.assertEqual(
-            self.db.hget("user", "name"), "John"
-        )
+        self.assertEqual(self.db.hget("user", "name"), "John")
 
     def test_hgetall(self) -> None:
         """Verify retrieval of every field in a hash."""
         self.db.hset("user", "name", "Ethan")
         self.db.hset("user", "age", "27")
 
-        self.assertEqual(
-            self.db.hgetall("user"),
-            ["name", "Ethan", "age", "27"]
-        )
+        self.assertEqual(self.db.hgetall("user"), ["name", "Ethan", "age", "27"])
 
     # --------------------------------------------------
     # List operations
@@ -309,28 +251,18 @@ class TestDatabase(unittest.TestCase):
 
     def test_lpush(self) -> None:
         """Verify insertion at the beginning of a list."""
-        self.assertEqual(
-            self.db.lpush("items", "one"), 1
-        )
+        self.assertEqual(self.db.lpush("items", "one"), 1)
 
-        self.assertEqual(
-            self.db.lpush("items", "two"), 2
-        )
+        self.assertEqual(self.db.lpush("items", "two"), 2)
 
-        self.assertEqual(
-            self.db.lrange("items", 0, -1),
-            ["two", "one"]
-        )
+        self.assertEqual(self.db.lrange("items", 0, -1), ["two", "one"])
 
     def test_rpush(self) -> None:
         """Verify insertion at the end of a list."""
         self.db.rpush("items", "one")
         self.db.rpush("items", "two")
 
-        self.assertEqual(
-            self.db.lrange("items", 0, -1),
-            ["one", "two"]
-        )
+        self.assertEqual(self.db.lrange("items", 0, -1), ["one", "two"])
 
     def test_lrange(self) -> None:
         """Verify inclusive list ranges and negative indexes."""
@@ -338,15 +270,9 @@ class TestDatabase(unittest.TestCase):
         self.db.rpush("items", "two")
         self.db.rpush("items", "three")
 
-        self.assertEqual(
-            self.db.lrange("items", 0, 1),
-            ["one", "two"]
-        )
+        self.assertEqual(self.db.lrange("items", 0, 1), ["one", "two"])
 
-        self.assertEqual(
-            self.db.lrange("items", -2, -1),
-            ["two", "three"]
-        )
+        self.assertEqual(self.db.lrange("items", -2, -1), ["two", "three"])
 
     def test_lpop(self) -> None:
         """Verify removal from the beginning of a list."""
@@ -354,31 +280,20 @@ class TestDatabase(unittest.TestCase):
         self.db.rpush("items", "two")
         self.db.lpush("items", "three")
 
-        self.assertEqual(
-            self.db.lpop("items"), "three"
-        )
+        self.assertEqual(self.db.lpop("items"), "three")
 
-        self.assertEqual(
-            self.db.lrange("items", 0, -1),
-            ["one", "two"]
-        )
+        self.assertEqual(self.db.lrange("items", 0, -1), ["one", "two"])
 
     def test_rpop(self) -> None:
         """Verify removal from the end of a list."""
         self.db.rpush("items", "one")
         self.db.rpush("items", "two")
 
-        self.assertEqual(
-            self.db.rpop("items"), "two"
-        )
+        self.assertEqual(self.db.rpop("items"), "two")
 
-        self.assertEqual(
-            self.db.rpop("items"), "one"
-        )
+        self.assertEqual(self.db.rpop("items"), "one")
 
-        self.assertEqual(
-            self.db.rpop("items"), ""
-        )
+        self.assertEqual(self.db.rpop("items"), "")
 
     def test_pop_persistence(self) -> None:
         """Verify removed list elements remain removed."""
@@ -388,10 +303,7 @@ class TestDatabase(unittest.TestCase):
 
         restarted = Database(self.filename)
 
-        self.assertEqual(
-            restarted.lrange("items", 0, -1),
-            ["two"]
-        )
+        self.assertEqual(restarted.lrange("items", 0, -1), ["two"])
 
     def test_list_transaction_abort(self) -> None:
         """Verify list modifications can be rolled back."""
@@ -403,10 +315,7 @@ class TestDatabase(unittest.TestCase):
         self.db.rpush("items", "three")
         self.db.abort()
 
-        self.assertEqual(
-            self.db.lrange("items", 0, -1),
-            ["one", "two"]
-        )
+        self.assertEqual(self.db.lrange("items", 0, -1), ["one", "two"])
 
     # --------------------------------------------------
     # Counter operations
@@ -458,26 +367,15 @@ class TestDatabase(unittest.TestCase):
 
         restarted = Database(self.filename)
 
-        self.assertEqual(
-            restarted.get("name"), "Ethan"
-        )
+        self.assertEqual(restarted.get("name"), "Ethan")
 
-        self.assertEqual(
-            restarted.get("deleted"), ""
-        )
+        self.assertEqual(restarted.get("deleted"), "")
 
-        self.assertEqual(
-            restarted.hget("user", "age"), "27"
-        )
+        self.assertEqual(restarted.hget("user", "age"), "27")
 
-        self.assertEqual(
-            restarted.lrange("items", 0, -1),
-            ["one"]
-        )
+        self.assertEqual(restarted.lrange("items", 0, -1), ["one"])
 
-        self.assertEqual(
-            restarted.get("counter"), "1"
-        )
+        self.assertEqual(restarted.get("counter"), "1")
 
     # --------------------------------------------------
     # Command-line and black-box compatibility
@@ -485,39 +383,21 @@ class TestDatabase(unittest.TestCase):
 
     def test_command_line_interface(self) -> None:
         """Verify basic commands through standard input."""
-        output = self.run_cli(
-            "SET name Ethan\n"
-            "GET name\n"
-            "EXISTS name\n"
-            "EXIT\n"
-        )
+        output = self.run_cli("SET name Ethan\nGET name\nEXISTS name\nEXIT\n")
 
-        self.assertEqual(
-            output,
-            ["OK", "Ethan", "1"]
-        )
+        self.assertEqual(output, ["OK", "Ethan", "1"])
 
     def test_cli_missing_key(self) -> None:
         """Verify an empty response for a nonexistent key."""
-        output = self.run_cli(
-            "GET missing\n"
-            "EXIT\n"
-        )
+        output = self.run_cli("GET missing\nEXIT\n")
 
         self.assertEqual(output, [""])
 
     def test_cli_mget(self) -> None:
         """Verify MGET returns one value per output line."""
-        output = self.run_cli(
-            "MSET a one b two c three\n"
-            "MGET a b c\n"
-            "EXIT\n"
-        )
+        output = self.run_cli("MSET a one b two c three\nMGET a b c\nEXIT\n")
 
-        self.assertEqual(
-            output,
-            ["OK", "one", "two", "three"]
-        )
+        self.assertEqual(output, ["OK", "one", "two", "three"])
 
     def test_cli_range(self) -> None:
         """Verify open range boundaries and END markers."""
@@ -534,11 +414,23 @@ class TestDatabase(unittest.TestCase):
             output,
             [
                 "OK",
-                "b", "c", "d", "END",
-                "d", "e", "END",
-                "a", "b", "END",
-                "a", "b", "c", "d", "e", "END"
-            ]
+                "b",
+                "c",
+                "d",
+                "END",
+                "d",
+                "e",
+                "END",
+                "a",
+                "b",
+                "END",
+                "a",
+                "b",
+                "c",
+                "d",
+                "e",
+                "END",
+            ],
         )
 
     def test_cli_list_commands(self) -> None:
@@ -567,8 +459,8 @@ class TestDatabase(unittest.TestCase):
                 "item3",
                 "item2",
                 "item1",
-                "END"
-            ]
+                "END",
+            ],
         )
 
 

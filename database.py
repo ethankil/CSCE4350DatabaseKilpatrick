@@ -324,7 +324,7 @@ class Database:
 
     def rpush(self, key, value):
         return self.push(key, value, left=False)
-    
+
     def pop(self, key: str, left: bool = True) -> str:
         """Remove and return an element from either end of a list."""
         entry = self.active_index.get(key)
@@ -350,12 +350,7 @@ class Database:
         if not values:
             self.write_operations([["DEL", key]])
         else:
-            self.store(
-                key,
-                values,
-                "list",
-                entry.expires_at
-            )
+            self.store(key, values, "list", entry.expires_at)
 
         return value
 
