@@ -78,9 +78,19 @@ class CustomIndex:
 
         return result
 
-    def range_keys(self, start, end):
-        """Return keys within an inclusive lexicographical range."""
-        return sorted(key for key in self.keys() if start <= key <= end)
+    
+    def range_keys(self, start: str, end: str) -> list[str]:
+        """Return sorted keys within inclusive lexical boundaries.
+
+        Empty boundaries represent an unrestricted range.
+        """
+        return sorted(
+            key
+            for key in self.keys()
+            if (start == "" or key >= start)
+            and (end == "" or key <= end)
+        )
+
 
     def clone(self):
         """Create an independent copy for transactions."""

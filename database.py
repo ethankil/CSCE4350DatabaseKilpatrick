@@ -324,6 +324,48 @@ class Database:
 
     def rpush(self, key, value):
         return self.push(key, value, left=False)
+    
+    def pop(self, key: str, left: bool = True) -> str:
+        """Remove and return an element from either end of a list."""
+        entry = self.active_index.get(key)
+
+        if entry is None:
+            return ""
+
+        if entry.kind != "list":
+            return "ERROR: Wrong value type"
+
+        values = deepcopy(entry.value)
+
+        if not values:
+            return ""
+
+        # Remove the first or last element.
+        if left:
+            value = values.pop(0)
+        else:
+            value = values.pop()
+
+        # Delete the key when the list becomes empty.
+        if not values:
+            self.write_operations([["DEL", key]])
+        else:
+            self.store(
+                key,
+                values,
+                "list",
+                entry.expires_at
+            )
+
+        return value
+
+    def lpop(self, key: str) -> str:
+        """Remove and return the first element of a list."""
+        return self.pop(key, left=True)
+
+    def rpop(self, key: str) -> str:
+        """Remove and return the last element of a list."""
+        return self.pop(key, left=False)
 
     def lrange(self, key, start, stop):
         entry = self.active_index.get(key)
